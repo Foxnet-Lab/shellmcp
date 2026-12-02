@@ -35,4 +35,23 @@
         android:strokeWidth="2.5"
         android:strokeLineCap="round"
         android:pathData="M 46,70 L 51,70" />
+    <!-- Conduits / wires rising from the top of the box -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M 34,40 L 38,28 L 44,22 L 46,20" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M 54,42 L 54,30 L 52,24 L 54,20" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M 74,40 L 70,28 L 64,22 L 62,20" />
 </vector>
