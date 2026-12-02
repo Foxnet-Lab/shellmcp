@@ -131,7 +131,7 @@ AdbShell / ShizukuProcess
 sh (uid 2000, u:r:shell:s0)
 ```
 
-The shell layer is derived from [ShellBox](https://github.com/xnet-admin-1/shellbox).
+The shell layer is derived from [ShellBox](https://github.com/Foxnet-Lab/shellbox).
 Shizuku 13.x exposes `newProcess` on the AIDL interface but the published 13.1.5
 API facade does not wrap it, so ShellMCP calls the AIDL directly.
 
@@ -158,12 +158,12 @@ release builds to preserve reflection targets in the terminal/JNI-derived code.
 ## Releases
 
 Signed releases are published at
-[github.com/xnet-admin-1/shellmcp/releases](https://github.com/xnet-admin-1/shellmcp/releases).
+[github.com/Foxnet-Lab/shellmcp/releases](https://github.com/Foxnet-Lab/shellmcp/releases).
 Release APKs are signed with the XNet upload key and 16 KB page aligned.
 
 ## Credits
 
-- Shell execution layer derived from [ShellBox](https://github.com/xnet-admin-1/shellbox).
+- Shell execution layer derived from [ShellBox](https://github.com/Foxnet-Lab/shellbox).
 - Protocol layer: official [Kotlin MCP SDK](https://github.com/modelcontextprotocol/kotlin-sdk).
 - Elevated shell: [Shizuku](https://shizuku.rikka.app/).
 
