@@ -9,7 +9,7 @@ class McpApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Shizuku.addBinderReceivedListenerSticky {
-            Log.i(TAG, "Shizuku binder received")
+            AppLog.i(TAG, "Shizuku binder received")
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                 try { Shizuku.requestPermission(0) } catch (_: Exception) {}
             }

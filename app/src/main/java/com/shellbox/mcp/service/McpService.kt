@@ -9,13 +9,15 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import android.util.Log
+import com.shellbox.mcp.AppLog
 import com.shellbox.mcp.MainActivity
 import com.shellbox.mcp.server.McpServer
 import io.ktor.server.engine.EmbeddedServer
+import java.util.UUID
 
 class McpService : Service() {
 
+    private val runId: String = UUID.randomUUID().toString().take(8)
     private var engine: EmbeddedServer<*, *>? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -31,16 +33,18 @@ class McpService : Service() {
             setReferenceCounted(false)
             acquire()
         }
+        AppLog.i(TAG, "MCP service #$runId starting")
         try {
             engine = McpServer.start(PORT)
-            Log.i(TAG, "MCP server listening on 127.0.0.1:$PORT/mcp")
+            AppLog.i(TAG, "MCP #$runId listening on 127.0.0.1:$PORT/mcp")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to start MCP server", e)
+            AppLog.e(TAG, "MCP #$runId failed to start: ${e.message}")
         }
     }
 
     override fun onDestroy() {
         isRunning = false
+        AppLog.i(TAG, "MCP #$runId stopped, releasing engine")
         engine?.stop(1_000, 2_000)
         engine = null
         wakeLock?.let { if (it.isHeld) it.release() }

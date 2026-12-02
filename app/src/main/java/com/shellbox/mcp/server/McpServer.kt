@@ -1,6 +1,6 @@
 package com.shellbox.mcp.server
 
-import android.util.Log
+import com.shellbox.mcp.AppLog
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
@@ -19,7 +19,7 @@ object McpServer {
 
     fun start(port: Int = 5556): EmbeddedServer<*, *> {
         System.setProperty("kotlin-logging.logStartupMessage", "false")
-        Log.i(TAG, "Starting MCP Streamable HTTP server on 127.0.0.1:$port/mcp")
+        AppLog.i(TAG, "Starting MCP Streamable HTTP server on 127.0.0.1:$port/mcp")
         return embeddedServer(CIO, host = "127.0.0.1", port = port) {
             mcpStreamableHttp(path = "/mcp") {
                 createServer()

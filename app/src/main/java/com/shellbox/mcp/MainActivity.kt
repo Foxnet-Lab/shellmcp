@@ -10,8 +10,11 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -19,14 +22,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.shellbox.mcp.shell.AdbShell
 import com.shellbox.mcp.service.McpService
+import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var status: TextView
     private lateinit var urlView: TextView
+    private lateinit var logView: TextView
+    private lateinit var logScroll: ScrollView
     private lateinit var startButton: Button
     private var notifRequested = false
     private var shizukuRequested = false
@@ -69,12 +78,16 @@ class MainActivity : AppCompatActivity() {
         }
         startButton = Button(this).apply {
             setOnClickListener {
+                AppLog.i("UI", if (McpService.isRunning) "STOP MCP tapped" else "START MCP tapped")
                 if (McpService.isRunning) stopServer() else startServer()
             }
         }
         val copyButton = Button(this).apply {
             text = "COPY URL"
-            setOnClickListener { copyUrl() }
+            setOnClickListener {
+                AppLog.i("UI", "COPY URL tapped")
+                copyUrl()
+            }
         }
         val grantButton = Button(this).apply {
             text = "GRANT SHIZUKU"
@@ -82,6 +95,44 @@ class MainActivity : AppCompatActivity() {
                 shizukuRequested = false
                 requestShizuku()
             }
+        }
+        val logActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val copyLogs = Button(this@MainActivity).apply {
+                text = "COPY LOGS"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener { copyLogs() }
+            }
+            val clearLogs = Button(this@MainActivity).apply {
+                text = "CLEAR LOGS"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    AppLog.clear()
+                    AppLog.i("UI", "log cleared")
+                    Toast.makeText(this@MainActivity, "Log cleared", Toast.LENGTH_SHORT).show()
+                }
+            }
+            addView(copyLogs)
+            addView(clearLogs)
+        }
+        logView = TextView(this).apply {
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.rgb(180, 200, 210))
+            setTextIsSelectable(true)
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(24, 16, 24, 24)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        logScroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(logView)
         }
 
         val root = LinearLayout(this).apply {
@@ -92,12 +143,27 @@ class MainActivity : AppCompatActivity() {
             addView(copyButton)
             addView(startButton)
             addView(grantButton)
+            addView(logActions)
+            addView(logScroll)
         }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AppLog.entries.collect { entries ->
+                    logView.text = entries.joinToString("\n") {
+                        "${it.time} ${it.tag} ${it.message}"
+                    }
+                    logScroll.post {
+                        logScroll.fullScroll(View.FOCUS_DOWN)
+                    }
+                }
+            }
         }
 
         refreshStatus()
@@ -119,6 +185,7 @@ class MainActivity : AppCompatActivity() {
             !notifRequested
         ) {
             notifRequested = true
+            AppLog.i("UI", "requesting notification permission")
             notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
@@ -132,6 +199,7 @@ class MainActivity : AppCompatActivity() {
     private fun requestShizuku() {
         if (shizukuRequested) return
         shizukuRequested = true
+        AppLog.i("UI", "requesting Shizuku permission")
         try {
             Shizuku.requestPermission(0)
             Toast.makeText(this, "Grant Shizuku access to enable the elevated shell", Toast.LENGTH_LONG).show()
@@ -160,6 +228,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopServer() {
+        AppLog.i("UI", "stopService() requested")
         stopService(Intent(this, McpService::class.java))
         McpService.isRunning = false
         refreshStatus()
@@ -170,6 +239,18 @@ class MainActivity : AppCompatActivity() {
         val clipboard = getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText("MCP URL", MCP_URL))
         Toast.makeText(this, "MCP URL copied", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun copyLogs() {
+        val text = AppLog.text()
+        if (text.isBlank()) {
+            Toast.makeText(this, "Log is empty", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("ShellMCP log", text))
+        AppLog.i("UI", "log copied (${AppLog.entries.value.size} lines)")
+        Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
     }
 
     private fun refreshStatus() {

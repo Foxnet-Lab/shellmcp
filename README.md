@@ -29,8 +29,14 @@ adb shell to agents running **on the device**. No host computer is required.
 
 1. Install Shizuku (`moe.shizuku.privileged.api`) and start it.
 2. Install ShellMCP, open it, and grant Shizuku access when asked.
-3. Tap **START MCP**. The status turns green and the button turns red (**STOP MCP**).
+3. Tap **START MCP**. The status turns green and the button turns red (**STOP MCP**);
+   tapping again stops the server and restores **START MCP**.
 4. Use **COPY URL** to copy the endpoint.
+
+The lower pane is a live diagnostic log: server start/stop events carry a short
+run ID (e.g. `MCP #478dfc25`), and every MCP tool call is logged with its
+duration. The log text is selectable (long-press for Copy / Share / Select all),
+with **COPY LOGS** and **CLEAR LOGS** buttons above it.
 
 Only `127.0.0.1` is bound, so the endpoint is reachable by on-device agents and
 by `adb shell` on the device; it is not exposed on Wi-Fi.
