@@ -19,8 +19,10 @@ file and command access without a host PC, root, or a USB cable.
 
 - **Streamable HTTP MCP** at `http://127.0.0.1:5556/mcp` (`POST`), built with the
   official [Kotlin MCP SDK](https://github.com/modelcontextprotocol/kotlin-sdk) and Ktor CIO.
-- **13 tools** covering shell execution, file I/O, screenshots, UI dumps, package
-  control, and input injection.
+- **9 curated tools** with a deliberately small surface: `shell_exec` does anything,
+  and dedicated tools exist only where they save context or return non-text
+  (element-aware `ui`, image `screenshot`, binary `file_read`/`file_write`, named
+  `press_key`, compact `device_info`). Everything else is a one-liner `shell_exec` recipe.
 - **Shell identity is `uid 2000`** with groups such as `adb`, `shell`, `sdcard_rw`,
   and SELinux context `u:r:shell:s0` (not the app UID).
 - **Foreground service** keeps the server alive; the UI shows running state, a
@@ -75,19 +77,43 @@ Then use `http://127.0.0.1:5556/mcp` in the host client, for example:
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `shell_exec` | `command`, optional `timeout_ms` | Run any command as uid 2000 - the main workhorse |
-| `file_read` | `path`, optional `base64` | `cat` a file as text or base64 |
-| `file_write` | `path`, `content_base64` | Write a file from base64 content |
-| `file_list` | `path` | `ls -la` a directory |
-| `file_delete` | `path` | `rm -rf` a path |
+| `shell_exec` | `command`, optional `timeout_ms` | Run any command as uid 2000 - the main workhorse. Output capped at ~96 KB. |
+| `ui` | `action`, `text`/`desc`/`id`/`clazz`, `index`, `x`,`y`, `direction`, `max_swipes`, `wait_ms`, `redact` | Element-aware UI. Actions: `find`, `tap_element`, `tap_and_wait`, `scroll_to`. Returns compact JSON with centers - no pixel guessing, minimal context. |
+| `ui_dump` | optional `raw`, `redact` | Compact JSON node list of the current screen (raw uiautomator XML opt-in). |
 | `screenshot` | - | Return a PNG as MCP image content |
-| `ui_dump` | - | `uiautomator dump` of the current screen |
-| `list_packages` | optional `all` | `pm list packages` (user apps by default) |
-| `launch_app` | `package` | Launch a launcher activity via `monkey` |
-| `force_stop` | `package` | `am force-stop` |
-| `install_apk` | `path` | `pm install -r` an APK visible to the shell user |
-| `device_info` | - | Model, brand, Android version, SDK, ABI, serial |
-| `input` | `args` | Inject `input` events, e.g. `tap 500 1200`, `text hello` |
+| `file_read` | `path`, optional `base64`, `redact` | `cat` a file as text or base64; PII redaction available |
+| `file_write` | `path`, `content_base64` | Write a file from base64 content |
+| `press_key` | `key` | Named key event: `home`, `back`, `recents`, `enter`, `tab`, `del`, `power`, `volume_up/down`, `dpad_*`, `menu`, `search`, ... (or raw keycode int) |
+| `input` | `args` | Low-level `input` passthrough, e.g. `tap 500 1200`, `swipe 500 800 500 300 200`, `text hello` |
+| `device_info` | - | Compact JSON: model, Android, SDK, ABI, serial, display, battery, memory, focus |
+
+### shell_exec recipes
+
+Everything below is a `shell_exec` <small>(or two)</small>, because a MCP tool
+wrapper would only add schema context. **Quote grep patterns** (`grep -E "level:|status:"`).
+
+| Goal | Command |
+|---|---|
+| Logcat tail | `logcat -d -t 200` |
+| Logcat filtered | `logcat -d -s TAG:*` or `logcat -d \| grep -i wifi` |
+| Clear logcat | `logcat -c` |
+| Crash log | `logcat -d -b crash -t 200` |
+| Battery | `dumpsys battery \| grep -E "level:|status:|temperature:"` |
+| Display | `wm size; wm density` |
+| Wi-Fi | `cmd wifi status` (SSID, RSSI, link speed) |
+| Bluetooth | `dumpsys bluetooth_manager \| grep -iE "mState|Bonded" \| head -20` |
+| Cell tower | `dumpsys telephony.registry \| grep -oE "mOperatorAlphaLong=[^,]*\|getRilDataRadioTechnology=[0-9A-Za-z()]+\|ssRsrp = -?[0-9]+\|mMcc = [0-9]+\|mMnc = [0-9]+" \| head -20` |
+| Network | `ip -4 addr show \| grep -E "^[0-9]+:|inet "; ip route` |
+| Install APK | `pm install -r /data/local/tmp/app.apk` |
+| Uninstall | `pm uninstall -k com.example.app` |
+| Grant permission | `pm grant com.example.app android.permission.CAMERA` |
+| Clear app data | `pm clear com.example.app` |
+| Launch app | `monkey -p com.example.app -c android.intent.category.LAUNCHER 1` |
+| Force stop | `am force-stop com.example.app` |
+| Current activity | `dumpsys window \| grep mCurrentFocus` |
+| List dir | `ls -la /sdcard/Download` |
+| Screen record (10 s) | `screenrecord --time-limit 10 /data/local/tmp/rec.mp4` |
+| Package info | `dumpsys package com.example.app \| grep -E "versionName|versionCode"` |
 
 Example MCP call:
 
