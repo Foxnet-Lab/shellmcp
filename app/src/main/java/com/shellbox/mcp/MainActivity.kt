@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var status: TextView
     private lateinit var urlView: TextView
+    private lateinit var tokenView: TextView
     private lateinit var logView: TextView
     private lateinit var logScroll: ScrollView
     private lateinit var startButton: Button
@@ -75,6 +76,19 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.LTGRAY)
             setTextIsSelectable(true)
             setPadding(24, 8, 24, 16)
+        }
+        tokenView = TextView(this).apply {
+            text = "Authorization: Bearer ${TokenStore.token(this@MainActivity)}"
+            textSize = 13f
+            typeface = Typeface.MONOSPACE
+            gravity = Gravity.CENTER_HORIZONTAL
+            setTextColor(Color.rgb(240, 200, 120))
+            setTextIsSelectable(true)
+            setPadding(24, 4, 24, 12)
+        }
+        val genKeyButton = Button(this).apply {
+            text = "GEN KEY"
+            setOnClickListener { regenerateKey() }
         }
         startButton = Button(this).apply {
             setOnClickListener {
@@ -140,6 +154,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.rgb(16, 14, 25))
             addView(status)
             addView(urlView)
+            addView(tokenView)
+            addView(genKeyButton)
             addView(copyButton)
             addView(startButton)
             addView(grantButton)
@@ -173,6 +189,24 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         try { Shizuku.removeRequestPermissionResultListener(shizukuListener) } catch (_: Exception) {}
         super.onDestroy()
+    }
+
+    private fun renderToken() {
+        tokenView.text = "Authorization: Bearer ${TokenStore.token(this)}"
+    }
+
+    /** Rotate the bearer key and bounce the MCP service so the new key is live. */
+    private fun regenerateKey() {
+        AppLog.i("UI", "GEN KEY tapped - rotating bearer token")
+        TokenStore.generate(this)
+        if (McpService.isRunning) {
+            stopService(Intent(this, McpService::class.java))
+            McpService.isRunning = false
+            AppLog.i("UI", "MCP stopped for key rotation")
+        }
+        renderToken()
+        startServer()
+        Toast.makeText(this, "New key generated; MCP restarted with it", Toast.LENGTH_LONG).show()
     }
 
     private fun advanceFlow() {

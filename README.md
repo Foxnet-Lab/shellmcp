@@ -35,7 +35,12 @@ file and command access without a host PC, root, or a USB cable.
 2. Install ShellMCP and open it.
 3. Grant Shizuku access when prompted (needed for the elevated shell).
 4. Tap **START MCP**. The status turns green and the button becomes red **STOP MCP**.
-5. Tap **COPY URL** to copy `http://127.0.0.1:5556/mcp`, or use the health check:
+5. The app shows your **`Authorization: Bearer <token>`** header below the URL
+   (long-press to select/copy). Every `/mcp` request must carry it or you get **HTTP 401**.
+6. Tap **GEN KEY** anytime to rotate the token - the server restarts automatically
+   with the new key.
+7. Tap **COPY URL** to copy `http://127.0.0.1:5556/mcp`, or use the health check
+   (stays open, no auth):
 
 ```text
 http://127.0.0.1:5556/health
@@ -63,11 +68,17 @@ Then use `http://127.0.0.1:5556/mcp` in the host client, for example:
 {
   "mcpServers": {
     "shellmcp": {
-      "url": "http://127.0.0.1:5556/mcp"
+      "url": "http://127.0.0.1:5556/mcp",
+      "headers": { "Authorization": "Bearer <token-from-app>" }
     }
   }
 }
 ```
+
+> **Auth:** the server is bearer-authenticated. On first run a random token is
+> generated and stored in app-private prefs (it is *not* baked into the APK).
+> Copy it from the app screen (long-press to select), or rotate it with
+> **GEN KEY** - the old key stops working immediately (HTTP 401).
 
 > The phone must stay awake/unlocked for UI tools (`screenshot`, `ui_dump`) to be
 > useful. The foreground service keeps the process alive; a partial wake lock

@@ -1,5 +1,7 @@
 package com.shellbox.mcp.service
 
+import com.shellbox.mcp.TokenStore
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -35,7 +37,7 @@ class McpService : Service() {
         }
         AppLog.i(TAG, "MCP service #$runId starting")
         try {
-            engine = McpServer.start(PORT)
+            engine = McpServer.start(PORT, TokenStore.token(this))
             AppLog.i(TAG, "MCP #$runId listening on 127.0.0.1:$PORT/mcp")
         } catch (e: Exception) {
             AppLog.e(TAG, "MCP #$runId failed to start: ${e.message}")
